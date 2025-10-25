@@ -14,7 +14,6 @@ class Sequence {
 
     public void  getSubSequence() {
         int loopCount = seqLen / 6;
-        List<List<Integer>> list = new ArrayList<>();
         for (int i = 0; i < loopCount; i++) {
                 StringBuilder builder = new StringBuilder();
                 char next = '1';
@@ -62,6 +61,6 @@ public class Main {
             Sequence seq = new Sequence(str);
             seq.getSubSequence();
         }
-
+        in.close();
     }
 }
