@@ -1,90 +1,112 @@
 import java.util.*;
-import java.math.BigInteger;
 
-class Point {
-    BigInteger x;
-    BigInteger y;
-    public Point (int x, int y) {
-        this.x = BigInteger.valueOf(x);
-        this.y = BigInteger.valueOf(y);
+class Edge {
+    int toNode;
+    int risk;
+    int time;
+    public Edge(int e, int risk, int time) {
+        this.toNode = e;
+        this.risk = risk;
+        this.time = time;
     }
 }
 
-class PointAddition {
-    BigInteger a;
-    BigInteger b;
-    BigInteger p;
-    Point A;
-    Point B;
-    boolean isInfinity;
-    public PointAddition(Point A, Point B, int a, int b, int p) {
-        this.A = A;
-        this.B = B;
-        this.a = BigInteger.valueOf(a);
-       this.b = BigInteger.valueOf(b);
-       this.p = BigInteger.valueOf(p);
-       this.isInfinity = false;
-    }
-
-    private BigInteger calcLambda() {
-        if (A.x.equals(B.x) && A.y.equals(B.y)) {
-            BigInteger dividend = A.x.pow(2).multiply(BigInteger.valueOf(3)).add(a).mod(p);
-            BigInteger divisor = A.y.multiply(BigInteger.valueOf(2)).modInverse(p);
-            return dividend.multiply(divisor).mod(p);
-        }
-        else {
-            BigInteger dividend = B.y.subtract(A.y).mod(p);
-            BigInteger divisor = B.x.subtract(A.x).modInverse(p);
-            return dividend.multiply(divisor).mod(p);
-        }
-    }
-
-    public Point add() {
-        Point sum = new Point(0, 0);
-        if (A.x.equals(B.x) && A.y.add(B.y).mod(p).equals(BigInteger.valueOf(0))) {
-            return sum;
-        }
-
-        if (A.x.equals(B.x) && A.y.equals(B.y) && A.y.equals(BigInteger.valueOf(0))) {
-            return sum;
-        }
-
-        BigInteger lambda = calcLambda();
-        sum.x = lambda.pow(2).subtract(A.x).subtract(B.x).mod(p);
-        sum.y = lambda.multiply(A.x.subtract(sum.x)).subtract(A.y).mod(p);
-
-        return sum;
+class Node {
+    int node;
+    int risk;
+    int time;
+    public Node(int node, int risk, int time) {
+        this.node = node;
+        this.risk = risk;
+        this.time = time;
     }
 }
 
-public class Main {
-    public static void isInfinity() {
-
+class Graph {
+    int size;
+    List<List<Edge>> adjList;
+    public Graph(int n) {
+        this.size = n;
+        adjList = new ArrayList<>(n);
     }
-    public static void main(String[] args) {
+
+    public void addEdge(int s, int e, int r, int t) {
+        Edge edge1 = new Edge(e, r, t);
+        Edge edge2 = new Edge(s, r, t);
+        adjList.get(s).add(edge1);
+        adjList.get(e).add(edge2);
+    }
+
+    public void findPath(int s, int e) {
+        int[] risk = new int[size];
+        int[] time = new int[size];
+        PriorityQueue<Node> pq = new PriorityQueue<Node>((a, b) -> {
+            if (a.risk == b.risk) 
+            {
+                return Integer.compare(a.time, b.time);
+            } 
+            return Integer.compare(a.risk, b.risk);});
+        
+        for (int i = 0; i < size; i++) {
+            risk[i] = Integer.MAX_VALUE;
+            time[i] = Integer.MAX_VALUE;
+        }
+        risk[s] = 0;
+        time[s] = 0;
+        pq.add(new Node(s, risk[s], time[s]));
+
+        while (!pq.isEmpty()) {
+            Node cur = pq.remove();
+
+            for (Edge edge : adjList.get(cur.node)) {
+                // risk check
+                if (cur.risk + edge.risk < risk[edge.toNode]) {
+                    risk[edge.toNode] = cur.risk + edge.risk;
+                    time[edge.toNode] = cur.time + edge.time;
+                    pq.add(new Node(edge.toNode, risk[edge.toNode], time[edge.toNode]));
+                }
+                // time check
+                else if (cur.risk + edge.risk == risk[edge.toNode] && cur.time + edge.time < time[edge.toNode]) {
+                    time[edge.toNode] = cur.time + edge.time;
+                    pq.add(new Node(edge.toNode, risk[edge.toNode], time[edge.toNode])); 
+                }
+            }
+        }
+
+        System.out.println(risk[e] + " " + time[e]);
+    }
+}
+
+class Case {
+    int server;
+    int link;
+    Graph network;
+    public Case(int n, int m) {
+        this.server = n;
+        this.link = m;
+        this.network = new Graph(n);
+    } 
+}
+
+class Main{
+    public static void main(String args[]) {
         Scanner in = new Scanner(System.in);
         int T = in.nextInt();
 
         for (int i = 0; i < T; i++) {
-            int a = in.nextInt();
-            int b = in.nextInt();
-            int p = in.nextInt();
-            int x1 = in.nextInt();
-            int y1 = in.nextInt();
-            int x2 = in.nextInt();
-            int y2 = in.nextInt();
-
-            Point A = new Point(x1, y1);
-            Point B = new Point(x2, y2);
-            PointAddition pa = new PointAddition(A, B, a, b, p);
-            Point sum = pa.add();
-
-            if (sum.x.equals(BigInteger.valueOf(0)) && sum.y.equals(BigInteger.valueOf(0))) {
-                System.out.println("POINT_AT_INFINITY");
+            int N = in.nextInt();
+            int M = in.nextInt();
+            Case c = new Case(N, M);
+            for (int j = 0; j < M; j++) {
+                int u = in.nextInt();
+                int v = in.nextInt();
+                int W = in.nextInt();
+                int R = in.nextInt();
+                c.network.addEdge(u, v, R, W);
             }
-            else {
-                System.out.println(sum.x + " " + sum.y);
-            }
+            c.network.findPath(0, M-1);
         }
+
+        in.close();
     }
 }
